@@ -6,6 +6,7 @@ import { Navbar } from '@/components/layout/navbar'
 import { ProtectedRoute } from '@/components/layout/protected-route'
 import { AdminContentsPage } from '@/pages/admin-contents'
 import { AdminDashboardPage } from '@/pages/admin-dashboard'
+import { AdminInventoryPage } from '@/pages/admin-inventory'
 import { AdminUsersPage } from '@/pages/admin-users'
 import { CatalogPage } from '@/pages/catalog'
 import { ContentDetailPage } from '@/pages/content-detail'
@@ -13,6 +14,7 @@ import { HomePage } from '@/pages/home'
 import { LibraryPage } from '@/pages/library'
 import { LoginPage } from '@/pages/login'
 import { NotFoundPage } from '@/pages/not-found'
+import { NotificationsPage } from '@/pages/notifications'
 import { ProfilePage } from '@/pages/profile'
 import { PublicProfilePage } from '@/pages/public-profile'
 import { ReaderPage } from '@/pages/reader'
@@ -60,6 +62,14 @@ export default function App() {
             }
           />
           <Route
+            path="/notificaciones"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/leer/:contentId"
             element={
               <ProtectedRoute>
@@ -88,6 +98,14 @@ export default function App() {
             element={
               <ProtectedRoute adminOnly>
                 <AdminUsersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/inventario"
+            element={
+              <ProtectedRoute adminOnly>
+                <AdminInventoryPage />
               </ProtectedRoute>
             }
           />
