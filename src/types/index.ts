@@ -167,3 +167,43 @@ export interface ApiErrorShape {
     request_id?: string
   }
 }
+
+export type NotificationType =
+| 'loan_created'
+| 'loan_due_soon'
+| 'loan_overdue'
+| 'reservation_available'
+| 'system'
+export interface AppNotification {
+id: string
+type: NotificationType
+title: string
+message: string
+link: string | null
+read: boolean
+created_at: string
+}
+export interface Loan {
+id: string
+content_id: string
+content_title: string
+copy_code: string
+status: 'active' | 'returned' | 'overdue'
+loaned_at: string
+due_at: string
+returned_at: string | null
+}
+export interface InventoryItem {
+id: string
+content_id: string
+content_title: string
+code: string
+location: string | null
+status: 'available' | 'loaned' | 'reserved' | 'retired'
+created_at: string
+}
+export interface Availability {
+total: number
+available: number
+reservable: boolean
+}
