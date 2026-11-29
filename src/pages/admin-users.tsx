@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useAdminUsers, useUpdateAdminUser } from '@/hooks/use-admin'
+import { useAdminUsers, useCreateAdminUser, useUpdateAdminUser } from '@/hooks/use-admin'
 import { useAuth } from '@/hooks/use-auth'
 import { formatDate, relativeDate } from '@/lib/format'
 import { initials } from '@/lib/utils'
@@ -44,6 +44,10 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const [newName, setNewName] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const createUser = useCreateAdminUser()
 
   const usersQuery = useAdminUsers(page, 12, search)
   const updateUser = useUpdateAdminUser()
@@ -100,10 +104,25 @@ export function AdminUsersPage() {
           Usuarios
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          Gestiona roles y estados de las cuentas registradas. Los administradores pueden
-          crear, editar y eliminar contenidos del catálogo.
+          Crea cuentas lectoras y gestiona roles y estados. La baja es lógica para conservar el historial.
         </p>
       </div>
+
+      <form className="paper-panel mb-6 grid gap-3 p-5 sm:grid-cols-3" onSubmit={(event) => {
+        event.preventDefault()
+        createUser.mutate({ name: newName.trim(), email: newEmail.trim(), password: newPassword }, {
+          onSuccess: () => {
+            setNewName(''); setNewEmail(''); setNewPassword(''); setPage(1); setSearch(''); setSearchInput('')
+            toast.success('Cuenta lectora creada. Puedes cambiar su rol desde la tabla.')
+          },
+          onError: (error) => { setNewPassword(''); toast.error(error.message) },
+        })
+      }}>
+        <Input aria-label="Nombre de la nueva cuenta" placeholder="Nombre" autoComplete="off" required minLength={2} maxLength={100} value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <Input aria-label="Correo de la nueva cuenta" placeholder="Correo" type="email" autoComplete="off" required maxLength={150} value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
+        <Input aria-label="Contraseña inicial de la nueva cuenta" placeholder="Contraseña inicial" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+        <Button className="sm:col-span-3" type="submit" disabled={createUser.isPending}>{createUser.isPending ? 'Creando…' : 'Crear cuenta lectora'}</Button>
+      </form>
 
       <div className="paper-panel overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-border/70 p-4 sm:flex-row sm:items-center sm:justify-between">

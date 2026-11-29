@@ -51,6 +51,18 @@ export function useUpdateAdminUser() {
   })
 }
 
+export function useCreateAdminUser() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { name: string; email: string; password: string }) =>
+      apiFetch<User>('/admin/users', { method: 'POST', body }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['admin', 'users'] })
+      void client.invalidateQueries({ queryKey: ['admin', 'dashboard'] })
+    },
+  })
+}
+
 export function useAdminContents(page = 1, limit = 20, status = 'all', enabled = true) {
   return useQuery({
     queryKey: ['admin', 'contents', page, limit, status],
