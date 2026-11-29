@@ -31,3 +31,14 @@ export function useDeleteInventoryItem() {
     },
   })
 }
+
+export function useUpdateInventoryItem() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, codigo, ubicacion }: { id: string; codigo: string; ubicacion: string | null }) =>
+      apiFetch<InventoryItem>(`/admin/inventory/${id}`, { method: 'PATCH', body: { codigo, ubicacion } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['inventory'] })
+    },
+  })
+}

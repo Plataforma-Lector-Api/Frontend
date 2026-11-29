@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Loader2, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Page } from '@/components/layout/page'
@@ -9,24 +9,44 @@ import {
   useCreateInventoryItem,
   useDeleteInventoryItem,
   useInventory,
+  useUpdateInventoryItem,
 } from '@/hooks/use-inventory'
+import { useContents } from '@/hooks/use-contents'
 import { formatDate } from '@/lib/format'
 
 export function AdminInventoryPage() {
   const [contentId, setContentId] = useState('')
   const [code, setCode] = useState('')
   const [location, setLocation] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
 
-  const inventoryQuery = useInventory(1)
+  const inventoryQuery = useInventory(page)
+  const catalog = useContents({ page: 1, limit: 100 })
   const createItem = useCreateInventoryItem()
   const deleteItem = useDeleteInventoryItem()
+  const updateItem = useUpdateInventoryItem()
 
   const items = inventoryQuery.data?.data ?? []
+
+  function resetForm() {
+    setEditingId(null)
+    setContentId('')
+    setCode('')
+    setLocation('')
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!contentId.trim() || !code.trim()) {
       toast.error('Completa el ID del contenido y el código del ejemplar.')
+      return
+    }
+    if (editingId) {
+      updateItem.mutate({ id: editingId, codigo: code.trim(), ubicacion: location.trim() || null }, {
+        onSuccess: () => { toast.success('Ejemplar actualizado.'); resetForm() },
+        onError: (error) => toast.error(error.message),
+      })
       return
     }
     createItem.mutate(
@@ -38,9 +58,7 @@ export function AdminInventoryPage() {
       {
         onSuccess: () => {
           toast.success('Ejemplar creado.')
-          setContentId('')
-          setCode('')
-          setLocation('')
+          resetForm()
         },
         onError: (error) => toast.error(error.message),
       },
@@ -55,30 +73,44 @@ export function AdminInventoryPage() {
           Inventario
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          Crea y da de baja ejemplares asociados a los contenidos del catálogo.
+          Crea, edita y da de baja ejemplares asociados a los contenidos del catálogo.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="paper-panel grid gap-3 p-5 sm:grid-cols-3">
-        <Input
+        <select
           value={contentId}
           onChange={(event) => setContentId(event.target.value)}
-          placeholder="ID del contenido (MongoDB)"
-        />
+          aria-label="Contenido del catálogo"
+          disabled={editingId !== null || catalog.isLoading}
+          required
+          className="h-10 rounded-md border bg-background px-3 text-sm"
+        >
+          <option value="">Selecciona un contenido</option>
+          {editingId && !catalog.data?.data.some((content) => content.id === contentId) && <option value={contentId}>{contentId}</option>}
+          {catalog.data?.data.map((content) => <option key={content.id} value={content.id}>{content.title}</option>)}
+        </select>
         <Input
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="Código, ej. EJ-001"
+          aria-label="Código del ejemplar"
+          maxLength={50}
+          required
         />
         <Input
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           placeholder="Ubicación, ej. Estante A"
+          aria-label="Ubicación del ejemplar"
+          maxLength={100}
         />
-        <Button type="submit" disabled={createItem.isPending} className="sm:col-span-3">
+        <Button type="submit" disabled={createItem.isPending || updateItem.isPending} className="sm:col-span-3">
           <Plus className="h-4 w-4" />
-          Agregar ejemplar
+          {editingId ? 'Guardar cambios' : 'Agregar ejemplar'}
         </Button>
+        {editingId && <Button type="button" variant="outline" onClick={resetForm}>Cancelar edición</Button>}
+        {catalog.isError && <p role="alert">No se pudo cargar el catálogo. <button type="button" onClick={() => void catalog.refetch()}>Reintentar</button></p>}
       </form>
 
       <div className="paper-panel mt-6 overflow-x-auto">
@@ -87,6 +119,8 @@ export function AdminInventoryPage() {
             <Loader2 className="h-5 w-5 animate-spin text-clay" />
             Cargando inventario...
           </div>
+        ) : inventoryQuery.isError ? (
+          <p role="alert" className="p-6">No se pudo cargar el inventario. <button onClick={() => void inventoryQuery.refetch()}>Reintentar</button></p>
         ) : items.length === 0 ? (
           <div className="p-12 text-center">
             <p className="font-display text-xl font-semibold text-ink">
@@ -118,14 +152,20 @@ export function AdminInventoryPage() {
                   <td className="p-3 text-xs text-ink-muted">
                     {formatDate(item.created_at)}
                   </td>
-                  <td className="p-3 text-right">
+                   <td className="p-3 text-right">
+                    <Button variant="ghost" size="icon-sm" aria-label={`Editar ${item.code}`} onClick={() => {
+                      setEditingId(item.id); setContentId(item.content_id); setCode(item.code); setLocation(item.location ?? '')
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}><Pencil className="h-4 w-4" /></Button>
                     <Button
                       variant="ghost"
                       size="icon-sm"
                       aria-label="Dar de baja"
+                      disabled={deleteItem.isPending || item.status === 'retired' || item.status === 'loaned'}
                       onClick={() =>
                         deleteItem.mutate(item.id, {
                           onSuccess: () => toast.success('Ejemplar dado de baja.'),
+                          onError: (error) => toast.error(error.message),
                         })
                       }
                     >
@@ -138,6 +178,11 @@ export function AdminInventoryPage() {
           </table>
         )}
       </div>
+      {inventoryQuery.data && inventoryQuery.data.meta.total_pages > 1 && <div className="mt-5 flex items-center gap-4">
+        <Button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+        <span>{page} / {inventoryQuery.data.meta.total_pages}</span>
+        <Button disabled={page >= inventoryQuery.data.meta.total_pages} onClick={() => setPage(page + 1)}>Siguiente</Button>
+      </div>}
     </Page>
   )
 }
