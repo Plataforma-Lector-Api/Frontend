@@ -26,9 +26,6 @@ export interface PublicProfile {
 
 
 export interface TokenResponse {
-  access_token: string
-  refresh_token: string
-  token_type: string
   user: User
 }
 
@@ -170,6 +167,7 @@ export interface ApiErrorShape {
 
 export type NotificationType =
 | 'loan_created'
+| 'loan_returned'
 | 'loan_due_soon'
 | 'loan_overdue'
 | 'reservation_available'

@@ -28,16 +28,12 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(() => tokenStore.getUser())
-  const [loading, setLoading] = useState(() => Boolean(tokenStore.getAccess()))
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
 
     async function hydrate() {
-      if (!tokenStore.getAccess()) {
-        setLoading(false)
-        return
-      }
       try {
         const me = await apiFetch<User>('/auth/me')
         if (!active) return
@@ -97,16 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
-    const refreshToken = tokenStore.getRefresh()
     try {
       await apiFetch('/auth/logout', {
         method: 'POST',
-        body: { refresh_token: refreshToken },
         auth: false,
         skipAuthRefresh: true,
       })
     } catch {
-      // El token local se limpia aunque el servidor no responda.
+      // Clear the UI even if the server is temporarily unavailable.
     }
     tokenStore.clear()
     setUser(null)
