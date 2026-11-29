@@ -13,6 +13,7 @@ import { ContentDetailPage } from '@/pages/content-detail'
 import { HomePage } from '@/pages/home'
 import { LibraryPage } from '@/pages/library'
 import { LoginPage } from '@/pages/login'
+import { LoansPage } from '@/pages/loans'
 import { NotFoundPage } from '@/pages/not-found'
 import { NotificationsPage } from '@/pages/notifications'
 import { ProfilePage } from '@/pages/profile'
@@ -45,6 +46,10 @@ export default function App() {
           <Route path="/registro" element={<RegisterPage />} />
           <Route path="/usuarios/:userId" element={<PublicProfilePage />} />
 
+          <Route
+            path="/mis-prestamos"
+            element={<ProtectedRoute><LoansPage /></ProtectedRoute>}
+          />
           <Route
             path="/biblioteca"
             element={

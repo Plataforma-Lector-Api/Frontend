@@ -1,12 +1,14 @@
 import type { ApiErrorShape, TokenResponse, User } from '@/types'
 
 const API_URL = (
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000/api/v1'
+  (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1'
 ).replace(/\/$/, '')
 
-const ACCESS_KEY = 'lector.access_token'
-const REFRESH_KEY = 'lector.refresh_token'
-const USER_KEY = 'lector.user'
+// Remove credentials left by older versions. New sessions use HttpOnly cookies only.
+for (const key of ['lector.access_token', 'lector.refresh_token', 'lector.user']) {
+  localStorage.removeItem(key)
+}
+let currentUser: User | null = null
 
 export class ApiError extends Error {
   status: number
@@ -23,33 +25,17 @@ export class ApiError extends Error {
 }
 
 export const tokenStore = {
-  getAccess(): string | null {
-    return localStorage.getItem(ACCESS_KEY)
-  },
-  getRefresh(): string | null {
-    return localStorage.getItem(REFRESH_KEY)
-  },
   getUser(): User | null {
-    const raw = localStorage.getItem(USER_KEY)
-    if (!raw) return null
-    try {
-      return JSON.parse(raw) as User
-    } catch {
-      return null
-    }
+    return currentUser
   },
   setSession(tokens: TokenResponse): void {
-    localStorage.setItem(ACCESS_KEY, tokens.access_token)
-    localStorage.setItem(REFRESH_KEY, tokens.refresh_token)
-    localStorage.setItem(USER_KEY, JSON.stringify(tokens.user))
+    currentUser = tokens.user
   },
   setUser(user: User): void {
-    localStorage.setItem(USER_KEY, JSON.stringify(user))
+    currentUser = user
   },
   clear(): void {
-    localStorage.removeItem(ACCESS_KEY)
-    localStorage.removeItem(REFRESH_KEY)
-    localStorage.removeItem(USER_KEY)
+    currentUser = null
   },
 }
 
@@ -64,13 +50,10 @@ async function refreshAccessToken(): Promise<boolean> {
   if (refreshPromise) return refreshPromise
 
   refreshPromise = (async () => {
-    const refreshToken = tokenStore.getRefresh()
-    if (!refreshToken) return false
     try {
       const response = await fetch(`${API_URL}/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        credentials: 'include',
       })
       if (!response.ok) {
         clearSession()
@@ -118,12 +101,9 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     if (body !== undefined && !(body instanceof FormData)) {
       finalHeaders.set('Content-Type', 'application/json')
     }
-    if (auth) {
-      const token = tokenStore.getAccess()
-      if (token) finalHeaders.set('Authorization', `Bearer ${token}`)
-    }
     return fetch(`${API_URL}${path}`, {
       ...rest,
+      credentials: 'include',
       headers: finalHeaders,
       body:
         body === undefined
@@ -136,7 +116,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
   let response = await execute()
 
-  if (response.status === 401 && auth && !skipAuthRefresh && tokenStore.getRefresh()) {
+  if (response.status === 401 && auth && !skipAuthRefresh) {
     const refreshed = await refreshAccessToken()
     if (refreshed) {
       response = await execute()
@@ -155,14 +135,11 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
 export async function apiFetchBlob(path: string): Promise<Blob> {
   const execute = async (): Promise<Response> => {
-    const headers = new Headers()
-    const token = tokenStore.getAccess()
-    if (token) headers.set('Authorization', `Bearer ${token}`)
-    return fetch(`${API_URL}${path}`, { headers })
+    return fetch(`${API_URL}${path}`, { credentials: 'include' })
   }
 
   let response = await execute()
-  if (response.status === 401 && tokenStore.getRefresh()) {
+  if (response.status === 401) {
     const refreshed = await refreshAccessToken()
     if (refreshed) response = await execute()
   }

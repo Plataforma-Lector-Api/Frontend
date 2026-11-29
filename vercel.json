@@ -1,3 +1,7 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "buildCommand": "VITE_API_URL=/api/v1 npm run build",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://lector-api-k2ak.onrender.com/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
