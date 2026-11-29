@@ -22,7 +22,7 @@ export function AdminInventoryPage() {
   const [page, setPage] = useState(1)
 
   const inventoryQuery = useInventory(page)
-  const catalog = useContents({ page: 1, limit: 100 })
+  const catalog = useContents({ page: 1, limit: 50 })
   const createItem = useCreateInventoryItem()
   const deleteItem = useDeleteInventoryItem()
   const updateItem = useUpdateInventoryItem()
