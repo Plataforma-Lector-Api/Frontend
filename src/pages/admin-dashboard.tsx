@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  Boxes,
   Database,
   FileText,
   MessageSquare,
@@ -106,6 +107,12 @@ export function AdminDashboardPage() {
             <Link to="/admin/usuarios">
               <Users className="h-4 w-4" />
               Usuarios
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/admin/inventario">
+              <Boxes className="h-4 w-4" />
+              Inventario
             </Link>
           </Button>
         </div>
