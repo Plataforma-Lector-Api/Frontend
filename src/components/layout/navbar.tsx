@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import { Logo } from '@/components/logo'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -55,6 +56,7 @@ export function Navbar() {
   const links = [
     ...BASE_LINKS,
     ...(isAuthenticated ? [{ to: '/biblioteca', label: 'Biblioteca' }] : []),
+    ...(isAuthenticated ? [{ to: '/mis-prestamos', label: 'Préstamos' }] : []),
     ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : []),
   ]
 
@@ -96,6 +98,7 @@ export function Navbar() {
           </form>
 
           <ThemeToggle />
+          {isAuthenticated && <NotificationBell />}
 
           {loading ? (
             <div className="h-9 w-24 animate-pulse rounded-full bg-muted" />

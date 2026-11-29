@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 
 import { ContentCard } from '@/components/content-card'
 import { ContentCover } from '@/components/content-cover'
+import { LoanAvailability } from '@/components/loan-availability'
 import { EmptyState } from '@/components/empty-state'
 import { Page } from '@/components/layout/page'
 import { RatingStars } from '@/components/rating-stars'
@@ -229,6 +230,7 @@ export function ContentDetailPage() {
           <h1 className="mt-4 text-balance font-display text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl">
             {content.title}
           </h1>
+          <LoanAvailability contentId={content.id} />
 
           <p className="mt-3 text-lg text-ink-soft">{content.author}</p>
 
